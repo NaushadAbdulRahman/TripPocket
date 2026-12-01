@@ -44,10 +44,9 @@ export default function App() {
         )}
         {selectedTripId ? (
           <TripDetails tripId={selectedTripId}>
-            {/* TODO: pass tripId={selectedTripId} to the expense and summary modules once they accept it. */}
             <div className="modules">
-              <Expenses />
-              <BudgetSummary />
+              <Expenses tripId={selectedTripId} />
+              <BudgetSummary tripId={selectedTripId} />
             </div>
           </TripDetails>
         ) : (
