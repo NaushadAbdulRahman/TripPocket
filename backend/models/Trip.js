@@ -1,19 +1,18 @@
 import mongoose from 'mongoose';
 
-const { Schema } = mongoose;
-
-const tripSchema = new Schema(
+const tripSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: [true, 'Trip name is required.'],
       trim: true,
-      maxlength: [120, 'Trip name cannot exceed 120 characters.'],
+      maxlength: [100, 'Trip name must be 100 characters or fewer.'],
     },
     destination: {
       type: String,
       required: [true, 'Destination is required.'],
       trim: true,
+      maxlength: [100, 'Destination must be 100 characters or fewer.'],
     },
     startDate: {
       type: Date,
@@ -23,9 +22,8 @@ const tripSchema = new Schema(
       type: Date,
       required: [true, 'End date is required.'],
       validate: {
-        validator: function (value) {
-          if (!this.startDate) return true;
-          return value >= this.startDate;
+        validator(value) {
+          return !this.startDate || !value || value >= this.startDate;
         },
         message: 'End date must be on or after the start date.',
       },
@@ -33,7 +31,7 @@ const tripSchema = new Schema(
     budget: {
       type: Number,
       required: [true, 'Budget is required.'],
-      min: [1, 'Budget must be greater than zero.'],
+      min: [0.01, 'Budget must be a positive amount.'],
     },
   },
   { timestamps: true },
