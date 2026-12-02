@@ -37,4 +37,4 @@ const tripSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-export default mongoose.model('Trip', tripSchema);
+export default mongoose.models.Trip || mongoose.model('Trip', tripSchema);

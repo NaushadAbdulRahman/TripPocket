@@ -16,7 +16,6 @@ function sendError(res, status, message, details) {
   res.status(status).json({ error: { message, ...(details && { details }) } });
 }
 
-// details is { field: message }; the first message is also used as the summary.
 function sendFieldErrors(res, details) {
   sendError(res, 400, Object.values(details)[0], details);
 }
@@ -26,7 +25,6 @@ function sendValidationError(res, error) {
   sendFieldErrors(res, Object.fromEntries(entries));
 }
 
-// Returns the trip, or sends a 400/404 response and returns null.
 async function findTripOr404(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) {
     sendError(res, 400, 'Invalid trip id.');
@@ -95,7 +93,6 @@ export async function deleteTrip(req, res, next) {
     const trip = await findTripOr404(req, res);
     if (!trip) return;
 
-    // Reads the expenses collection directly so this controller does not depend on the Expense model file.
     const expenseCount = await mongoose.connection.collection('expenses').countDocuments({ tripId: trip._id });
     if (expenseCount > 0) {
       return sendError(res, 409, 'This trip still has expenses. Delete its expenses before deleting the trip.');

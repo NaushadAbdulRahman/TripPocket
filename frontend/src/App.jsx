@@ -3,7 +3,7 @@ import { apiRequest } from './services/api.js';
 import AppNav from './components/AppNav.jsx';
 import Trips from './components/Trips.jsx';
 import TripDetails from './components/TripDetails.jsx';
-import Expenses from './components/Expenses.jsx';
+import ExpensePage from './components/Expenses.jsx';
 import BudgetSummary from './components/BudgetSummary.jsx';
 
 function getTripIdFromHash() {
@@ -15,14 +15,12 @@ export default function App() {
   const [connectionError, setConnectionError] = useState('');
   const [selectedTripId, setSelectedTripId] = useState(getTripIdFromHash);
 
-  // The selected trip lives in the URL (#/trips/<id>) so a browser refresh keeps the same Trip Details screen.
   useEffect(() => {
     const onHashChange = () => setSelectedTripId(getTripIdFromHash());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Only problems are shown to the user; a healthy connection needs no message.
   useEffect(() => {
     const controller = new AbortController();
     apiRequest('/health', { signal: controller.signal })
@@ -45,7 +43,7 @@ export default function App() {
         {selectedTripId ? (
           <TripDetails tripId={selectedTripId}>
             <div className="modules">
-              <Expenses tripId={selectedTripId} />
+              <ExpensePage onBack={() => { window.location.hash = '#'; }} />
               <BudgetSummary tripId={selectedTripId} />
             </div>
           </TripDetails>
