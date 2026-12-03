@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 import { apiRequest } from '../services/api.js';
 import './BudgetSummary.css';
 
@@ -39,7 +39,8 @@ function useBudgetSummary({ tripId, refreshKey }) {
         });
       })
       .catch(error => {
-        setState({status: 'error', data: null, message: error.message });
+        if (error.name === 'AbortError') return;
+        setState({ status: 'error', data: null, message: error.message });
       });
     
     return () => controller.abort();
@@ -48,19 +49,19 @@ function useBudgetSummary({ tripId, refreshKey }) {
   return state;
 }
 
-function SummaryCard({label, value}) {
+function SummaryCard({ label, value }) {
   return (
     <div className="summary-card">
       <dt>{label}</dt>
-      <dt>{formatMoney(value)}</dt>
+      <dd>{formatMoney(value)}</dd>
     </div>
   );
 }
 
-function SpendingProgress({budget, totalSpent, isOverBudget}) {
+function SpendingProgress({ budget, totalSpent, isOverBudget }) {
   const percentUsed = calculatePercentUsed(budget, totalSpent);
   const barWidth = Math.min(percentUsed, 100);
-  const percentLabel = Math.floor(percentUsed)
+  const percentLabel = Math.floor(percentUsed);
 
   return (
     <div className="summary-progress">
@@ -93,7 +94,7 @@ function OverBudgetWarning({ overSpent }) {
 function CategoryBreakdown({ categories }) {
   return (
     <div>
-      <h3 className="summary-category-title">Spending by category</h3>
+      <h3 className="summary-categories-title">Spending by category</h3>
       {categories.length === 0 ? (
         <p>No expenses yet. Add an expense to see how your money is spent.</p>
       ) : (
@@ -111,16 +112,16 @@ function CategoryBreakdown({ categories }) {
 }
 
 function SummaryContent({ tripId, status, data, message }) {
-  if (!tripId) return <p>Select a trip to see its budget summary.</p>
-  if (status == 'loading') return <p role="status">Loading budget summary...</p>
-  if (status == 'error') return <p role="alert">{message}</p>
+  if (!tripId) return <p>Select a trip to see its budget summary.</p>;
+  if (status === 'loading') return <p role="status">Loading budget summary...</p>;
+  if (status === 'error') return <p role="alert">{message}</p>;
 
   const isOverBudget = data.remaining < 0;
 
   return (
     <>
       <dl className="summary-cards">
-        <SummaryCard label="Budget" value={data.budget}/>
+        <SummaryCard label="Budget" value={data.budget} />
         <SummaryCard label="Total spent" value={data.totalSpent} />
         <SummaryCard label="Remaining" value={data.remaining} />
       </dl>
@@ -132,16 +133,16 @@ function SummaryContent({ tripId, status, data, message }) {
       {isOverBudget && <OverBudgetWarning overSpent={Math.abs(data.remaining)} />}
       <CategoryBreakdown categories={data.categories} />
     </>
-  )
+  );
 }
 
-export default function BudgetSummary({ tripId = null, refreshKey = 0}) {
+export default function BudgetSummary({ tripId = null, refreshKey = 0 }) {
   const { status, data, message } = useBudgetSummary({ tripId, refreshKey });
 
   return (
     <section aria-labelledby="budget-summary-title">
       <h2 id="budget-summary-title">Budget Summary</h2>
-      <SummaryContent tripId={tripId} status={status} data={data} message={message}/>
+      <SummaryContent tripId={tripId} status={status} data={data} message={message} />
     </section>
   );
 }
