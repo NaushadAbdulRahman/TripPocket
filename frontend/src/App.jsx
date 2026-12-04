@@ -14,6 +14,7 @@ function getTripIdFromHash() {
 export default function App() {
   const [connectionError, setConnectionError] = useState('');
   const [selectedTripId, setSelectedTripId] = useState(getTripIdFromHash);
+  const [summaryRefreshKey, setSummaryRefreshKey] = useState(0);
 
   useEffect(() => {
     const onHashChange = () => setSelectedTripId(getTripIdFromHash());
@@ -43,8 +44,12 @@ export default function App() {
         {selectedTripId ? (
           <TripDetails tripId={selectedTripId}>
             <div className="modules">
-              <ExpensePage tripId={selectedTripId} onBack={() => { window.location.hash = '#'; }} />
-              <BudgetSummary tripId={selectedTripId} />
+              <ExpensePage
+                tripId={selectedTripId}
+                onBack={() => { window.location.hash = '#'; }}
+                onExpensesChanged={() => setSummaryRefreshKey(key => key + 1)}
+              />
+              <BudgetSummary tripId={selectedTripId} refreshKey={summaryRefreshKey} />
             </div>
           </TripDetails>
         ) : (
