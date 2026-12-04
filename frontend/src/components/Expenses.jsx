@@ -9,13 +9,6 @@ const currency = new Intl.NumberFormat('en-LK', {
   minimumFractionDigits: 2,
 });
 
-function asList(value) {
-  if (Array.isArray(value)) return value;
-  if (Array.isArray(value?.trips)) return value.trips;
-  if (Array.isArray(value?.expenses)) return value.expenses;
-  return [];
-}
-
 function toDateInputValue(value) {
   if (!value) return '';
   const date = new Date(value);
@@ -43,13 +36,9 @@ export function ExpenseCard({ onClick }) {
   );
 }
 
-export default function ExpensePage({ onBack }) {
-  const [trips, setTrips] = useState([]);
-  const [selectedTripId, setSelectedTripId] = useState('');
+export default function ExpensePage({ tripId, onBack }) {
   const [expenses, setExpenses] = useState([]);
-  const [loadingTrips, setLoadingTrips] = useState(true);
   const [loadingExpenses, setLoadingExpenses] = useState(false);
-  const [tripsError, setTripsError] = useState('');
   const [expensesError, setExpensesError] = useState('');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -61,39 +50,16 @@ export default function ExpensePage({ onBack }) {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [tripsKey, setTripsKey] = useState(0);
   const [expensesKey, setExpensesKey] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    setLoadingTrips(true);
-    setTripsError('');
-    apiRequest('/trips')
-      .then(data => {
-        if (!active) return;
-        setTrips(asList(data));
-      })
-      .catch(error => {
-        if (active) setTripsError(error.message || 'Unable to load trips.');
-      })
-      .finally(() => {
-        if (active) setLoadingTrips(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [tripsKey]);
+    setSearch('');
+    setCategoryFilter('');
+    setDateFilter('');
+  }, [tripId]);
 
   useEffect(() => {
-    if (!trips.length) {
-      setSelectedTripId('');
-      return;
-    }
-    if (!trips.some(trip => trip._id === selectedTripId)) setSelectedTripId(trips[0]._id);
-  }, [trips, selectedTripId]);
-
-  useEffect(() => {
-    if (!selectedTripId) {
+    if (!tripId) {
       setExpenses([]);
       setExpensesError('');
       return undefined;
@@ -101,9 +67,9 @@ export default function ExpensePage({ onBack }) {
     let active = true;
     setLoadingExpenses(true);
     setExpensesError('');
-    apiRequest(`/trips/${selectedTripId}/expenses`)
+    apiRequest(`/trips/${tripId}/expenses`)
       .then(data => {
-        if (active) setExpenses(asList(data));
+        if (active) setExpenses(Array.isArray(data) ? data : []);
       })
       .catch(error => {
         if (active) {
@@ -117,9 +83,8 @@ export default function ExpensePage({ onBack }) {
     return () => {
       active = false;
     };
-  }, [selectedTripId, expensesKey]);
+  }, [tripId, expensesKey]);
 
-  const selectedTrip = trips.find(trip => trip._id === selectedTripId);
   const totalSpent = expenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
 
   const filteredExpenses = useMemo(() => {
@@ -144,7 +109,7 @@ export default function ExpensePage({ onBack }) {
   }
 
   function openCreateForm() {
-    if (!selectedTripId) return;
+    if (!tripId) return;
     setEditingExpense(null);
     setForm({ ...EMPTY_FORM, date: today() });
     setFormErrors({});
@@ -194,7 +159,7 @@ export default function ExpensePage({ onBack }) {
           body: JSON.stringify(payload),
         });
       } else {
-        await apiRequest(`/trips/${selectedTripId}/expenses`, {
+        await apiRequest(`/trips/${tripId}/expenses`, {
           method: 'POST',
           body: JSON.stringify(payload),
         });
@@ -227,13 +192,6 @@ export default function ExpensePage({ onBack }) {
     }
   }
 
-  function handleTripChange(event) {
-    setSelectedTripId(event.target.value);
-    setSearch('');
-    setCategoryFilter('');
-    setDateFilter('');
-  }
-
   function clearFilters() {
     setSearch('');
     setCategoryFilter('');
@@ -246,11 +204,14 @@ export default function ExpensePage({ onBack }) {
         <div>
           <p className="eyebrow">TRIP EXPENSES</p>
           <h2 id="expense-title">Expense Management</h2>
-          <p className="page-subtitle">
-            {selectedTrip ? `Managing expenses for ${selectedTrip.name || selectedTrip.destination || 'this trip'}.` : 'Record, search and manage spending for your selected trip.'}
-          </p>
+          <p className="page-subtitle">Track, search and manage spending for the selected trip.</p>
         </div>
-        <button type="button" className="button secondary" onClick={onBack}>← Dashboard</button>
+        <div className="expense-actions">
+          <button type="button" className="button primary" onClick={openCreateForm} disabled={!tripId}>
+            Add Expense
+          </button>
+          <button type="button" className="button secondary" onClick={onBack}>← Back to trips</button>
+        </div>
       </div>
 
       <div className="stat-grid">
@@ -263,31 +224,6 @@ export default function ExpensePage({ onBack }) {
           <strong>{currency.format(totalSpent)}</strong>
         </article>
       </div>
-
-      <div className="toolbar">
-        <label className="field trip-field">
-          <span>Selected trip</span>
-          <select value={selectedTripId} onChange={handleTripChange} disabled={loadingTrips}>
-            <option value="">{loadingTrips ? 'Loading trips...' : 'Select a trip'}</option>
-            {trips.map(trip => (
-              <option key={trip._id} value={trip._id}>{trip.name || trip.destination || trip._id}</option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="button primary" onClick={openCreateForm} disabled={!selectedTripId}>
-          Add Expense
-        </button>
-      </div>
-
-      {tripsError && (
-        <div className="notice error" role="alert">
-          {tripsError}
-          <button type="button" className="table-button" onClick={() => setTripsKey(key => key + 1)}>Retry</button>
-        </div>
-      )}
-      {!tripsError && !loadingTrips && !trips.length && (
-        <div className="notice empty">No trips available yet. Create a trip in the Trips module first.</div>
-      )}
 
       <div className="filters">
         <label className="field">
@@ -324,7 +260,7 @@ export default function ExpensePage({ onBack }) {
 
       {loadingExpenses ? (
         <div className="notice" role="status">Loading expenses...</div>
-      ) : !selectedTripId ? (
+      ) : !tripId ? (
         <div className="notice empty">Select a trip to view its expenses.</div>
       ) : filteredExpenses.length === 0 ? (
         <div className="notice empty">

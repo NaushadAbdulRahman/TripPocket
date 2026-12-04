@@ -51,6 +51,7 @@ button, input, select { font: inherit; }
 .stat-card strong { font-size: 1.9rem; letter-spacing: -1px; }
 .toolbar, .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
 .toolbar { justify-content: space-between; }
+.expense-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .filters { padding: 16px; background: #f7fafb; border: 1px solid #e3eaee; border-radius: 14px; }
 .field { display: flex; flex: 1 1 180px; flex-direction: column; gap: 6px; min-width: 0; }
 .field > span { color: #465c69; font-size: .8rem; font-weight: 700; }

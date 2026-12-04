@@ -43,7 +43,7 @@ export default function App() {
         {selectedTripId ? (
           <TripDetails tripId={selectedTripId}>
             <div className="modules">
-              <ExpensePage onBack={() => { window.location.hash = '#'; }} />
+              <ExpensePage tripId={selectedTripId} onBack={() => { window.location.hash = '#'; }} />
               <BudgetSummary tripId={selectedTripId} />
             </div>
           </TripDetails>
