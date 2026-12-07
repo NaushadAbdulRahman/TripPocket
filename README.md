@@ -1,6 +1,6 @@
 # TripPocket
 
-TripPocket is a travel budget planner project for managing trips, recording expenses and viewing budget summaries. All monetary amounts use LKR.
+TripPocket is a travel budget planner for managing trips, recording expenses and viewing budget summaries. All monetary amounts use LKR. It runs with a single demo user and has no login.
 
 ## Technology
 
@@ -10,26 +10,28 @@ TripPocket is a travel budget planner project for managing trips, recording expe
 
 The frontend and backend are separate projects, each with its own dependencies and environment file.
 
-## Project status
-
-This is a starter project. The React layout, Express server, database connection and API helper are included. Trip and expense models still need to be implemented, and feature controllers currently return `501 Not Implemented`.
-
-The planned features are:
+## Features
 
 - Create, view, edit and delete trips with a destination, dates and budget.
-- Record expenses for a selected trip using Food, Transport, Accommodation, Activities or Other categories.
-- Display total spending, remaining balance, category totals and an over-budget warning.
+- Open a trip to add, edit and delete its expenses, and search or filter them by title, category and date.
+- Use the Food, Transport, Accommodation, Activities and Other expense categories.
+- See the budget, total spent, remaining balance, a progress bar, category totals and an over-budget warning.
+- The budget summary refreshes after an expense is added, edited or deleted.
+- A trip cannot be deleted while it still has expenses.
+
+The selected trip is kept in the page address (`#/trips/<id>`), so refreshing the browser keeps the same trip open.
 
 ## Folder structure
 
 ```text
-TripPocket-Basic/
+TripPocket/
 ├── frontend/
 │   ├── src/
-│   │   ├── components/
+│   │   ├── components/       # Trips, trip details, expenses and budget summary
 │   │   ├── services/api.js
 │   │   ├── App.jsx
 │   │   ├── main.jsx
+│   │   ├── app.css
 │   │   └── styles.css
 │   ├── .env.example
 │   └── package.json
@@ -38,6 +40,8 @@ TripPocket-Basic/
 │   ├── controllers/
 │   ├── models/
 │   ├── routes/
+│   ├── scripts/seedTrips.js
+│   ├── utils/tripInput.js
 │   ├── app.js
 │   ├── server.js
 │   ├── .env.example
@@ -82,6 +86,10 @@ The backend connects to MongoDB before listening at `http://localhost:5000`. Che
 
 If startup fails, check that MongoDB is running and that the connection string and database network access are correct.
 
+### Sample data (optional)
+
+From the `backend` folder, `npm run seed:trips` creates three sample trips. Running it again resets any trip with the same name to the sample values, so check with your team before using it on a shared database.
+
 ## Frontend setup
 
 Open a second terminal in the project folder:
@@ -103,11 +111,11 @@ From the `frontend` folder, run:
 npm run dev
 ```
 
-Open `http://localhost:5173`. The starter screen displays the connection status and placeholders for trips, expenses and the budget summary.
+Open `http://localhost:5173` to see the My Trips screen.
 
 ## API routes
 
-All routes use the `/api` prefix. Feature routes are placeholders until their controllers are implemented.
+All routes use the `/api` prefix.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -119,7 +127,7 @@ All routes use the `/api` prefix. Feature routes are placeholders until their co
 | GET | `/trips/:tripId/summary` | Budget and spending totals |
 | GET | `/trips/:tripId/category-summary` | Spending by category |
 
-Response format: `{ "data": ... }` for success and `{ "error": { "message": "..." } }` for errors.
+Response format: `{ "data": ... }` for success and `{ "error": { "message": "..." } }` for errors. Deleting an expense returns `204` with no body.
 
 ### Trip API
 
@@ -148,11 +156,53 @@ Response format: `{ "data": ... }` for success and `{ "error": { "message": "...
 | 404 | Trip not found |
 | 409 | Trip cannot be deleted because it still has expenses |
 
+### Expense API
+
+`POST /trips/:tripId/expenses` and `PUT /expenses/:id` both need every field below.
+
+```json
+{
+  "title": "Lunch",
+  "category": "Food",
+  "amount": 2800,
+  "date": "2026-12-06"
+}
+```
+
+| Field | Rules |
+| --- | --- |
+| `title` | Text, up to 120 characters |
+| `category` | `Food`, `Transport`, `Accommodation`, `Activities` or `Other` |
+| `amount` | Number greater than zero, in LKR |
+| `date` | Date as `YYYY-MM-DD` |
+
+| Status | Meaning |
+| --- | --- |
+| 200 / 201 / 204 | Success / expense created / expense deleted |
+| 400 | Invalid id or field values |
+| 404 | Trip not found when adding, or expense not found when updating or deleting |
+
+### Budget summary API
+
+`GET /trips/:tripId/summary` returns the totals. `remaining` is negative when the trip is over budget.
+
+```json
+{ "data": { "budget": 45000, "totalSpent": 2800, "remaining": 42200 } }
+```
+
+`GET /trips/:tripId/category-summary` returns one total per used category, largest first. The list is empty when there are no expenses.
+
+```json
+{ "data": { "categories": [{ "category": "Food", "total": 2800 }] } }
+```
+
+Both return `400` for an invalid trip id and `404` when the trip does not exist.
+
 ## Build and deployment
 
 Run `npm run build` inside `frontend` to generate the production files in `frontend/dist`.
 
+- **Backend hosting:** use `backend` as the project root, install with `npm ci`, and start with `npm start`. Set `MONGODB_URI` and `CLIENT_URL` to the database URI and exact hosted frontend origin, without a trailing slash. The backend uses the hosting service's `PORT` when supplied. The database must allow connections from the hosting service (Network Access in MongoDB Atlas).
 - **Frontend hosting:** use `frontend` as the project root, install with `npm ci`, build with `npm run build`, and publish `dist`. Set `VITE_API_URL` to the hosted backend URL ending in `/api` before building.
-- **Backend hosting:** use `backend` as the project root, install with `npm ci`, and start with `npm start`. Set `MONGODB_URI` and `CLIENT_URL` to the database URI and exact hosted frontend origin, without a trailing slash. The backend uses the hosting service's `PORT` when supplied.
 
 Keep `.env` files and credentials out of version control. Frontend `VITE_` variables are public and must not contain secrets. Commit both package lockfiles to keep dependency installations consistent.
