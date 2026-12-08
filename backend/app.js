@@ -4,10 +4,16 @@ import mongoose from 'mongoose';
 import tripRoutes from './routes/tripRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import summaryRoutes from './routes/summaryRoutes.js';
+import { connectDatabase } from './config/db.js';
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
+// Vercel loads this app without running server.js, so each request makes sure the database is connected.
+app.use(async (_req, _res, next) => {
+  await connectDatabase();
+  next();
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({ data: { status: 'ok', database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' } });
