@@ -15,8 +15,10 @@ app.use(async (_req, _res, next) => {
   next();
 });
 
-app.get('/api/health', (_req, res) => {
-  res.json({ data: { status: 'ok', database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' } });
+// A ping waits for a dropped connection to come back, so an idle server is not reported as disconnected.
+app.get('/api/health', async (_req, res) => {
+  const connected = await mongoose.connection.db.admin().ping().then(() => true, () => false);
+  res.json({ data: { status: 'ok', database: connected ? 'connected' : 'disconnected' } });
 });
 app.use('/api', tripRoutes);
 app.use('/api', expenseRoutes);
